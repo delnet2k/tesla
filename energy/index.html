@@ -5,7 +5,6 @@
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Home Energy</title>
-<link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -51,6 +50,15 @@
 <body>
 
 <div id="rate" class="rate peak"><div class="big">Loading…</div></div>
+
+<div class="card" id="paste-box" style="display:none">
+  <div class="label">Set up this phone</div>
+  <div class="small" style="margin:6px 0">Paste the setup link (from the home page, or the one you were sent), then Save.</div>
+  <input id="setup-paste" placeholder="https://tesla.delnet.co.uk/energy/#gist=..." autocapitalize="off" autocorrect="off"
+         style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:16px">
+  <button type="button" onclick="saveSetup()" style="margin-top:8px;width:100%;font:inherit;font-weight:600;padding:10px;border-radius:10px;border:0;background:var(--peak);color:#1a1308">Save</button>
+  <div class="small err" id="setup-paste-msg"></div>
+</div>
 
 <div class="card">
   <div class="label">Using now</div>
@@ -119,12 +127,21 @@ function drawHour(values) {
 // (tesla.delnet.co.uk/energy) reads the secret gist the NAS updates every 2
 // minutes; its address comes from the setup link (#gist=...) and stays on the phone.
 const AT_HOME = location.port === '8090';
+// The #gist=... stays in the address on purpose: on iPhone a home-screen icon has its
+// own storage, separate from Safari's, but it keeps the address it was added from.
 let gist = null;
 try {
   const m = location.hash.match(/gist=([0-9a-f]+)/);
-  if (m) { localStorage.setItem('energy-gist', m[1]); history.replaceState(null, '', location.pathname); }
-  gist = localStorage.getItem('energy-gist');
+  if (m) localStorage.setItem('energy-gist', m[1]);
+  gist = (m && m[1]) || localStorage.getItem('energy-gist');
 } catch (e) {}
+function saveSetup() {
+  const m = ($('setup-paste').value || '').match(/gist=([0-9a-f]+)/);
+  if (!m) { $('setup-paste-msg').textContent = "That doesn't look like the setup link."; return; }
+  try { localStorage.setItem('energy-gist', m[1]); } catch (e) {}
+  location.replace(location.pathname + '#gist=' + m[1]);
+  location.reload();
+}
 
 async function getData() {
   if (AT_HOME) return (await fetch('/api/meter', { cache: 'no-store' })).json();
@@ -138,8 +155,9 @@ async function refresh() {
   try {
     d = await getData();
   } catch (e) {
+    if (e.message === 'setup') $('paste-box').style.display = '';
     $('foot').innerHTML = e.message === 'setup'
-      ? '<span class="err">This phone isn\'t set up yet: open the setup link from the home page once.</span>'
+      ? '<span class="err">This phone isn\'t set up yet: paste the setup link above.</span>'
       : (AT_HOME ? '<span class="err">Can\'t reach the home dashboard.</span>' : '<span class="err">Can\'t get the latest reading - no signal?</span>');
     return;
   }
