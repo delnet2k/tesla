@@ -1,0 +1,2 @@
+{"name": "Home Energy", "short_name": "Energy", "start_url": "/energy/", "scope": "/energy/", "display": "standalone",
+ "background_color": "#0f1115", "theme_color": "#0f1115", "icons": [{"src": "icon.png", "sizes": "512x512", "type": "image/png"}]}
