@@ -78,8 +78,10 @@
 
 <div class="foot" id="foot"></div>
 <div class="foot" id="setup" style="display:none">
-  <button id="setup-btn" style="font:inherit;padding:10px 14px;border-radius:10px;border:1px solid var(--border);background:var(--panel);color:var(--text)">Copy the away-from-home setup link</button>
-  <div style="margin-top:6px">Open it once on each phone (in Safari, then Add to Home Screen) to use this away from home. Keep it in the family.</div>
+  <a id="setup-open" href="#" style="display:inline-block;padding:10px 14px;border-radius:10px;border:1px solid var(--border);background:var(--panel);color:var(--text);text-decoration:none">Set up this phone for away from home</a>
+  <div style="margin-top:6px">Opens the away copy in Safari; then Share &rsaquo; Add to Home Screen. For another phone, send it this link (keep it in the family):</div>
+  <input id="setup-link" readonly style="width:100%;margin-top:6px;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--muted);font-size:12px">
+  <button id="setup-copy" type="button" style="margin-top:6px;font:inherit;padding:8px 14px;border-radius:10px;border:1px solid var(--border);background:var(--panel);color:var(--text)">Copy link</button>
 </div>
 
 <script>
@@ -142,8 +144,16 @@ async function refresh() {
     return;
   }
   if (d.setup_link) {
+    // (the home page is plain http, where iPhones block "copy" buttons - so it's a link to tap, plus the text to select)
     $('setup').style.display = '';
-    $('setup-btn').onclick = () => navigator.clipboard.writeText(d.setup_link).then(() => { $('setup-btn').textContent = 'Copied - send it to your phone'; });
+    $('setup-open').href = d.setup_link;
+    $('setup-link').value = d.setup_link;
+    $('setup-copy').onclick = () => {
+      const t = $('setup-link'); t.removeAttribute('readonly'); t.focus(); t.setSelectionRange(0, t.value.length);
+      let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+      t.setAttribute('readonly', ''); t.blur();
+      $('setup-copy').textContent = ok ? 'Copied' : 'Press and hold the link to copy it';
+    };
   }
   const cheap = d.rate_p != null && d.rate_p <= d.night_p + 0.001;
   const rate = $('rate');
