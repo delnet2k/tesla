@@ -11,6 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Energy">
 <meta name="theme-color" content="#0f1115">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <style>
   /* A phone-sized "smart meter that's actually smart". Dark like the dashboard; no green. */
   :root {
@@ -69,6 +70,8 @@
   <div class="axis"><span>1 hour ago</span><span>now</span></div>
 </div>
 
+<div class="card" id="energy-card"></div>
+
 <div class="card">
   <div class="label">Today so far</div>
   <div class="now"><span class="val" id="today-cost">-</span><span class="cost" id="today-kwh"></span></div>
@@ -92,6 +95,7 @@
   <button id="setup-copy" type="button" style="margin-top:6px;font:inherit;padding:8px 14px;border-radius:10px;border:1px solid var(--border);background:var(--panel);color:var(--text)">Copy link</button>
 </div>
 
+<script src="energy-card.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const pounds = v => v == null ? '-' : `£${v.toFixed(2)}`;
@@ -200,6 +204,7 @@ async function refresh() {
     $('live-cost').textContent = 'waiting for the Home Mini';
   }
   drawHour(d.hour || []);
+  try { EnergyCard.render($('energy-card'), d, { tiles: false }); } catch (e) { console.error(e); }
 
   const t = d.today;
   $('today-cost').textContent = t ? pounds(t.cost) : '-';
